@@ -18,7 +18,11 @@ public sealed class Dimensiones : ObjetoValor
     public decimal AltoM { get; }
 
     /// <summary>Volumen resultante en m³.</summary>
-    public Volumen Volumen { get; }
+    public Volumen Volumen { get; } = null!;
+
+    private Dimensiones()
+    {
+    }
 
     private Dimensiones(decimal largoM, decimal anchoM, decimal altoM)
     {

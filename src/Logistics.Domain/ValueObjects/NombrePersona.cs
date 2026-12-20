@@ -11,16 +11,20 @@ namespace Logistics.Domain.ValueObjects;
 public sealed partial class NombrePersona : ObjetoValor
 {
     /// <summary>Casilla 1: Primer nombre (obligatorio).</summary>
-    public string PrimerNombre { get; }
+    public string PrimerNombre { get; } = string.Empty;
 
     /// <summary>Casilla 2: Segundo nombre (opcional).</summary>
     public string? SegundoNombre { get; }
 
     /// <summary>Casilla 3: Primer apellido (obligatorio).</summary>
-    public string PrimerApellido { get; }
+    public string PrimerApellido { get; } = string.Empty;
 
     /// <summary>Casilla 4: Segundo apellido (opcional).</summary>
     public string? SegundoApellido { get; }
+
+    private NombrePersona()
+    {
+    }
 
     /// <summary>Nombre completo concatenando las casillas diligenciadas.</summary>
     public string NombreCompleto => string.Join(

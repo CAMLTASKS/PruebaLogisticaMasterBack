@@ -12,6 +12,10 @@ public sealed class Peso : ObjetoValor
     /// <summary>Peso en kilogramos redondeado a 2 decimales.</summary>
     public decimal Kilogramos { get; }
 
+    private Peso()
+    {
+    }
+
     private Peso(decimal kilogramos) => Kilogramos = kilogramos;
 
     /// <summary>

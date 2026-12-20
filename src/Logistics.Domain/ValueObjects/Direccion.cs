@@ -10,7 +10,11 @@ namespace Logistics.Domain.ValueObjects;
 public sealed partial class Direccion : ObjetoValor
 {
     /// <summary>Dirección física normalizada.</summary>
-    public string Valor { get; }
+    public string Valor { get; } = string.Empty;
+
+    private Direccion()
+    {
+    }
 
     private Direccion(string valor) => Valor = valor;
 

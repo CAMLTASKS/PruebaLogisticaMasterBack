@@ -10,19 +10,23 @@ namespace Logistics.Domain.Entities;
 public sealed class ParticipanteEnvio : ObjetoValor
 {
     /// <summary>Tipo y número de documento validado.</summary>
-    public NumeroDocumento Documento { get; }
+    public NumeroDocumento Documento { get; } = null!;
 
     /// <summary>Nombres y apellidos estructurados en 4 casillas.</summary>
-    public NombrePersona Nombre { get; }
+    public NombrePersona Nombre { get; } = null!;
 
     /// <summary>Código DANE de la ciudad de origen o destino.</summary>
-    public string CodigoCiudad { get; }
+    public string CodigoCiudad { get; } = string.Empty;
 
     /// <summary>Dirección física validada.</summary>
-    public Direccion Direccion { get; }
+    public Direccion Direccion { get; } = null!;
 
     /// <summary>Teléfono numérico de contacto.</summary>
-    public Telefono Telefono { get; }
+    public Telefono Telefono { get; } = null!;
+
+    private ParticipanteEnvio()
+    {
+    }
 
     private ParticipanteEnvio(
         NumeroDocumento documento,

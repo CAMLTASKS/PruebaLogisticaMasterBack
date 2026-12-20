@@ -13,7 +13,11 @@ public sealed partial class NumeroDocumento : ObjetoValor
     public TipoDocumento Tipo { get; }
 
     /// <summary>Número de documento normalizado en mayúsculas.</summary>
-    public string Valor { get; }
+    public string Valor { get; } = string.Empty;
+
+    private NumeroDocumento()
+    {
+    }
 
     private NumeroDocumento(TipoDocumento tipo, string valor)
     {

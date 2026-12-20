@@ -10,7 +10,11 @@ namespace Logistics.Domain.ValueObjects;
 public sealed partial class Telefono : ObjetoValor
 {
     /// <summary>Número telefónico sin espacios ni caracteres no numéricos.</summary>
-    public string Valor { get; }
+    public string Valor { get; } = string.Empty;
+
+    private Telefono()
+    {
+    }
 
     private Telefono(string valor) => Valor = valor;
 

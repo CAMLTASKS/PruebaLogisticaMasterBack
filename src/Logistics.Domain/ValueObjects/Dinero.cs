@@ -11,6 +11,10 @@ public sealed class Dinero : ObjetoValor
     /// <summary>Valor monetario en COP.</summary>
     public decimal Monto { get; }
 
+    private Dinero()
+    {
+    }
+
     /// <summary>Instancia que representa cero pesos ($0.00).</summary>
     public static Dinero Cero => new(0m);
 

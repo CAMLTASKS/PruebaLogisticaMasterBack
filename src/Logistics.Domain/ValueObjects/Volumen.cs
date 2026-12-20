@@ -11,6 +11,10 @@ public sealed class Volumen : ObjetoValor
     /// <summary>Volumen calculado en m³.</summary>
     public decimal MetrosCubicos { get; }
 
+    private Volumen()
+    {
+    }
+
     private Volumen(decimal metrosCubicos) => MetrosCubicos = metrosCubicos;
 
     /// <summary>
