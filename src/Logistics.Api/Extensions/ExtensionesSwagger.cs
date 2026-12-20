@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.OpenApi.Models;
 
 namespace Logistics.Api.Extensions;
@@ -8,7 +9,7 @@ namespace Logistics.Api.Extensions;
 public static class ExtensionesSwagger
 {
     /// <summary>
-    /// Registra SwaggerGen con documentación API v1 y esquema Bearer JWT para pruebas directas.
+    /// Registra SwaggerGen con documentación API v1, comentarios XML y esquema Bearer JWT para pruebas directas.
     /// </summary>
     public static IServiceCollection AgregarSwaggerConJwt(this IServiceCollection servicios)
     {
@@ -21,6 +22,19 @@ public static class ExtensionesSwagger
                 Version = "v1",
                 Description = "API REST en Arquitectura Hexagonal (.NET 9 + MySQL + JWT)."
             });
+
+            string[] archivosXml =
+            [
+                $"{Assembly.GetExecutingAssembly().GetName().Name}.xml",
+                "Logistics.Application.xml"
+            ];
+
+            foreach (string archivoXml in archivosXml)
+            {
+                string rutaXml = Path.Combine(AppContext.BaseDirectory, archivoXml);
+                if (File.Exists(rutaXml))
+                    opciones.IncludeXmlComments(rutaXml);
+            }
 
             OpenApiSecurityScheme esquemaBearer = new OpenApiSecurityScheme
             {
