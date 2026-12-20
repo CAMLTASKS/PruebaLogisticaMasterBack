@@ -3,7 +3,7 @@ using Logistics.Domain.Exceptions;
 using Logistics.Domain.Services;
 using Logistics.Domain.ValueObjects;
 
-namespace Logistics.Domain.Tests;
+namespace Logistics.Domain.Tests.Servicios;
 
 /// <summary>
 /// Pruebas unitarias de liquidación tarifaria, fronteras de rangos, parámetros dinámicos y límites operativos.
@@ -18,14 +18,14 @@ public class CalculadoraTarifasTests
         decimal volumenMaximoM3 = 1.2m,
         decimal tasaIva = 0.19m)
     {
-        var rangos = new[]
-        {
+        RangoValorDeclarado[] rangos =
+        [
             new RangoValorDeclarado(0m, 100_000m, 0.010m, true, 1),
             new RangoValorDeclarado(100_000m, 500_000m, 0.015m, true, 2),
             new RangoValorDeclarado(500_000m, 750_000m, 0.025m, true, 3),
             new RangoValorDeclarado(750_000m, 1_000_000m, 0.030m, true, 4),
             new RangoValorDeclarado(1_000_000m, 1_500_000m, 0.040m, true, 5)
-        };
+        ];
 
         return new ReglasTarifarias(
             pesoBaseKg,
@@ -55,9 +55,9 @@ public class CalculadoraTarifasTests
         decimal ivaEsperado,
         decimal totalEsperado)
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var resultado = CalculadoraTarifasEnvio.Calcular(
+        ResultadoLiquidacion resultado = CalculadoraTarifasEnvio.Calcular(
             Peso.DesdeKilogramos(pesoKg),
             Dimensiones.Crear(largoM, anchoM, altoM),
             Dinero.Positivo(valorDeclaradoCop),
@@ -84,9 +84,9 @@ public class CalculadoraTarifasTests
     [InlineData(1_500_000, 0.040)]
     public void Calcular_DebeAplicarFronterasExactasDeValorDeclarado(decimal valorDeclaradoCop, decimal tasaEsperada)
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var resultado = CalculadoraTarifasEnvio.Calcular(
+        ResultadoLiquidacion resultado = CalculadoraTarifasEnvio.Calcular(
             Peso.DesdeKilogramos(5m),
             Dimensiones.Crear(0.5m, 0.5m, 0.4m),
             Dinero.Positivo(valorDeclaradoCop),
@@ -102,9 +102,9 @@ public class CalculadoraTarifasTests
     [InlineData(6.01, 49_000)]
     public void Calcular_DebeCobrarKilosAdicionalesConCeiling(decimal pesoKg, decimal valorBrutoEsperado)
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var resultado = CalculadoraTarifasEnvio.Calcular(
+        ResultadoLiquidacion resultado = CalculadoraTarifasEnvio.Calcular(
             Peso.DesdeKilogramos(pesoKg),
             Dimensiones.Crear(0.4m, 0.3m, 0.2m),
             Dinero.Positivo(80_000m),
@@ -116,9 +116,9 @@ public class CalculadoraTarifasTests
     [Fact]
     public void Calcular_DebePermitirLimiteVolumetricoExacto()
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var resultado = CalculadoraTarifasEnvio.Calcular(
+        ResultadoLiquidacion resultado = CalculadoraTarifasEnvio.Calcular(
             Peso.DesdeKilogramos(4m),
             Dimensiones.Crear(1.2m, 1.0m, 1.0m),
             Dinero.Positivo(80_000m),
@@ -135,9 +135,9 @@ public class CalculadoraTarifasTests
         decimal anchoM,
         decimal altoM)
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var ex = Assert.Throws<LimiteVolumenExcedidoException>(() =>
+        LimiteVolumenExcedidoException ex = Assert.Throws<LimiteVolumenExcedidoException>(() =>
             CalculadoraTarifasEnvio.Calcular(
                 Peso.DesdeKilogramos(4m),
                 Dimensiones.Crear(largoM, anchoM, altoM),
@@ -151,9 +151,9 @@ public class CalculadoraTarifasTests
     [Fact]
     public void Calcular_DebeLanzarLimiteValorDeclaradoExcedido_CuandoSuperaTope()
     {
-        var reglas = CrearReglasPorDefecto();
+        ReglasTarifarias reglas = CrearReglasPorDefecto();
 
-        var ex = Assert.Throws<LimiteValorDeclaradoExcedidoException>(() =>
+        LimiteValorDeclaradoExcedidoException ex = Assert.Throws<LimiteValorDeclaradoExcedidoException>(() =>
             CalculadoraTarifasEnvio.Calcular(
                 Peso.DesdeKilogramos(4m),
                 Dimensiones.Crear(0.4m, 0.3m, 0.2m),
@@ -167,9 +167,9 @@ public class CalculadoraTarifasTests
     [Fact]
     public void Calcular_DebeReflejarParametrosActualizadosInmediatamente()
     {
-        var reglasActualizadas = CrearReglasPorDefecto(tarifaBaseCop: 50_000m, tasaIva: 0.21m);
+        ReglasTarifarias reglasActualizadas = CrearReglasPorDefecto(tarifaBaseCop: 50_000m, tasaIva: 0.21m);
 
-        var resultado = CalculadoraTarifasEnvio.Calcular(
+        ResultadoLiquidacion resultado = CalculadoraTarifasEnvio.Calcular(
             Peso.DesdeKilogramos(4m),
             Dimensiones.Crear(0.4m, 0.3m, 0.2m),
             Dinero.Positivo(80_000m),
@@ -185,11 +185,11 @@ public class CalculadoraTarifasTests
     [Fact]
     public void ReglasTarifarias_DebeLanzarExcepcion_CuandoExistenHuecosEnRangos()
     {
-        var rangosRotos = new[]
-        {
+        RangoValorDeclarado[] rangosRotos =
+        [
             new RangoValorDeclarado(0m, 100_000m, 0.010m, true, 1),
             new RangoValorDeclarado(200_000m, 1_500_000m, 0.040m, true, 2)
-        };
+        ];
 
         Assert.Throws<ConfiguracionTarifariaException>(() =>
             new ReglasTarifarias(5m, 45_000m, 2_000m, 1_500_000m, 1.2m, 0.19m, rangosRotos));

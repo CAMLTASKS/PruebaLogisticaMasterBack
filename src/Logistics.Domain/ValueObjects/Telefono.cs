@@ -19,16 +19,35 @@ public sealed partial class Telefono : ObjetoValor
     /// </summary>
     public static Telefono Crear(string valor)
     {
+        if (!TryCrear(valor, out Telefono? telefono, out string mensajeError))
+            throw new ReglaDominioException(mensajeError, "telefono-invalido");
+
+        return telefono!;
+    }
+
+    /// <summary>
+    /// Intenta crear y validar un <see cref="Telefono"/> sin lanzar excepción (reutilizable por validadores).
+    /// </summary>
+    public static bool TryCrear(string? valor, out Telefono? telefono, out string mensajeError)
+    {
+        telefono = null;
+
         if (string.IsNullOrWhiteSpace(valor))
-            throw new ReglaDominioException("El teléfono es obligatorio.", "telefono-invalido");
+        {
+            mensajeError = "El teléfono es obligatorio.";
+            return false;
+        }
 
-        var limpio = valor.Trim();
+        string limpio = valor.Trim();
         if (!RegexSoloDigitos().IsMatch(limpio))
-            throw new ReglaDominioException(
-                "El teléfono debe contener únicamente dígitos numéricos (7 a 10 dígitos, sin espacios).",
-                "telefono-invalido");
+        {
+            mensajeError = "El teléfono debe contener únicamente dígitos numéricos (7 a 10 dígitos, sin espacios).";
+            return false;
+        }
 
-        return new Telefono(limpio);
+        telefono = new Telefono(limpio);
+        mensajeError = string.Empty;
+        return true;
     }
 
     /// <inheritdoc />

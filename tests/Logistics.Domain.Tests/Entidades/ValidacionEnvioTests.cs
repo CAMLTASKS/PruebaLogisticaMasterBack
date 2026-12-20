@@ -2,7 +2,7 @@ using Logistics.Domain.Entities;
 using Logistics.Domain.Exceptions;
 using Logistics.Domain.ValueObjects;
 
-namespace Logistics.Domain.Tests;
+namespace Logistics.Domain.Tests.Entidades;
 
 /// <summary>
 /// Pruebas unitarias de validación de campos de entrada y emisión de factura al remitente.
@@ -28,7 +28,7 @@ public class ValidacionEnvioTests
     [Fact]
     public void NombrePersona_DebePermitirTildesEnieYEspaciosInternos()
     {
-        var nombre = NombrePersona.Crear("José", "Ángel", "De la Rosa", "Muñoz");
+        NombrePersona nombre = NombrePersona.Crear("José", "Ángel", "De la Rosa", "Muñoz");
 
         Assert.Equal("José Ángel De la Rosa Muñoz", nombre.NombreCompleto);
     }
@@ -51,7 +51,7 @@ public class ValidacionEnvioTests
     [InlineData(TipoDocumento.Pasaporte, "AB1234567")]
     public void NumeroDocumento_DebeAceptarFormatosValidos(TipoDocumento tipo, string valor)
     {
-        var doc = NumeroDocumento.Crear(tipo, valor);
+        NumeroDocumento doc = NumeroDocumento.Crear(tipo, valor);
         Assert.Equal(tipo, doc.Tipo);
     }
 
@@ -70,7 +70,7 @@ public class ValidacionEnvioTests
     [InlineData("6012345")]
     public void Telefono_DebeAceptarSoloDigitos(string telefono)
     {
-        var vo = Telefono.Crear(telefono);
+        Telefono vo = Telefono.Crear(telefono);
         Assert.Equal(telefono, vo.Valor);
     }
 
@@ -86,28 +86,28 @@ public class ValidacionEnvioTests
     [Fact]
     public void Direccion_DebePermitirAlfanumericosNumeralYGuion()
     {
-        var direccion = Direccion.Crear("Calle 26 # 68-90");
+        Direccion direccion = Direccion.Crear("Calle 26 # 68-90");
         Assert.Equal("Calle 26 # 68-90", direccion.Valor);
     }
 
     [Fact]
     public void FacturaVenta_DebeEmitirseSiempreANombreDelRemitente()
     {
-        var remitente = ParticipanteEnvio.Crear(
+        ParticipanteEnvio remitente = ParticipanteEnvio.Crear(
             NumeroDocumento.Crear(TipoDocumento.CC, "1020304050"),
             NombrePersona.Crear("Carlos", "Alejandro", "Maldonado", "López"),
             "11001",
             Direccion.Crear("Carrera 7 # 12-34"),
             Telefono.Crear("3101234567"));
 
-        var destinatario = ParticipanteEnvio.Crear(
+        ParticipanteEnvio destinatario = ParticipanteEnvio.Crear(
             NumeroDocumento.Crear(TipoDocumento.CE, "CE987654"),
             NombrePersona.Crear("María", null, "Gómez", null),
             "05001",
             Direccion.Crear("Calle 10 # 45-67"),
             Telefono.Crear("3207654321"));
 
-        var envio = Envio.Crear(
+        Envio envio = Envio.Crear(
             NumeroRemesa.Crear(1_000_001),
             remitente,
             destinatario,
@@ -117,7 +117,7 @@ public class ValidacionEnvioTests
             CrearReglas(),
             DateTime.UtcNow);
 
-        var factura = FacturaVenta.EmitirParaRemitente(envio, "FAC-1000001", DateTime.UtcNow);
+        FacturaVenta factura = FacturaVenta.EmitirParaRemitente(envio, "FAC-1000001", DateTime.UtcNow);
 
         Assert.Equal(envio.Id, factura.EnvioId);
         Assert.Equal("1020304050", factura.NumeroDocumentoPagador);

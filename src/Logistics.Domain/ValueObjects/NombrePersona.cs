@@ -45,10 +45,10 @@ public sealed partial class NombrePersona : ObjetoValor
         string primerApellido,
         string? segundoApellido)
     {
-        var primerNombreValido = ValidarParteObligatoria(primerNombre, "Primer nombre");
-        var segundoNombreValido = ValidarParteOpcional(segundoNombre, "Segundo nombre");
-        var primerApellidoValido = ValidarParteObligatoria(primerApellido, "Primer apellido");
-        var segundoApellidoValido = ValidarParteOpcional(segundoApellido, "Segundo apellido");
+        string primerNombreValido = ValidarParte(primerNombre, "Primer nombre", esObligatorio: true)!;
+        string? segundoNombreValido = ValidarParte(segundoNombre, "Segundo nombre", esObligatorio: false);
+        string primerApellidoValido = ValidarParte(primerApellido, "Primer apellido", esObligatorio: true)!;
+        string? segundoApellidoValido = ValidarParte(segundoApellido, "Segundo apellido", esObligatorio: false);
 
         return new NombrePersona(
             primerNombreValido,
@@ -57,32 +57,48 @@ public sealed partial class NombrePersona : ObjetoValor
             segundoApellidoValido);
     }
 
-    private static string ValidarParteObligatoria(string valor, string nombreCampo)
+    /// <summary>
+    /// Valida una casilla individual de nombre o apellido sin lanzar excepción (reutilizable por validadores).
+    /// </summary>
+    public static bool TryValidarParte(
+        string? valor,
+        string nombreCampo,
+        bool esObligatorio,
+        out string? valorNormalizado,
+        out string mensajeError)
     {
+        valorNormalizado = null;
+
         if (string.IsNullOrWhiteSpace(valor))
-            throw new ReglaDominioException($"{nombreCampo} es obligatorio.", "nombre-persona-invalido");
+        {
+            if (esObligatorio)
+            {
+                mensajeError = $"{nombreCampo} es obligatorio.";
+                return false;
+            }
 
-        var limpio = valor.Trim();
+            mensajeError = string.Empty;
+            return true;
+        }
+
+        string limpio = valor.Trim();
         if (limpio.Length > 50 || !RegexSoloLetras().IsMatch(limpio))
-            throw new ReglaDominioException(
-                $"{nombreCampo} solo puede contener letras (incluidas tildes y ñ) y máximo 50 caracteres.",
-                "nombre-persona-invalido");
+        {
+            mensajeError = $"{nombreCampo} solo puede contener letras (incluidas tildes y ñ) y máximo 50 caracteres.";
+            return false;
+        }
 
-        return limpio;
+        valorNormalizado = limpio;
+        mensajeError = string.Empty;
+        return true;
     }
 
-    private static string? ValidarParteOpcional(string? valor, string nombreCampo)
+    private static string? ValidarParte(string? valor, string nombreCampo, bool esObligatorio)
     {
-        if (string.IsNullOrWhiteSpace(valor))
-            return null;
+        if (!TryValidarParte(valor, nombreCampo, esObligatorio, out string? valorNormalizado, out string mensajeError))
+            throw new ReglaDominioException(mensajeError, "nombre-persona-invalido");
 
-        var limpio = valor.Trim();
-        if (limpio.Length > 50 || !RegexSoloLetras().IsMatch(limpio))
-            throw new ReglaDominioException(
-                $"{nombreCampo} solo puede contener letras (incluidas tildes y ñ) y máximo 50 caracteres.",
-                "nombre-persona-invalido");
-
-        return limpio;
+        return valorNormalizado;
     }
 
     /// <inheritdoc />

@@ -54,7 +54,7 @@ public sealed class ReglasTarifarias
         if (tasaIva < 0m)
             throw new ConfiguracionTarifariaException("IVA_RATE no puede ser negativo.");
 
-        var rangosActivos = (rangos ?? throw new ConfiguracionTarifariaException("La lista de rangos de valor declarado es obligatoria."))
+        List<RangoValorDeclarado> rangosActivos = (rangos ?? throw new ConfiguracionTarifariaException("La lista de rangos de valor declarado es obligatoria."))
             .Where(r => r.Activo)
             .OrderBy(r => r.MontoMinimoExclusivo)
             .ToList();
@@ -76,7 +76,7 @@ public sealed class ReglasTarifarias
     /// </summary>
     public RangoValorDeclarado ObtenerRangoPara(decimal montoDeclarado)
     {
-        var rango = Rangos.FirstOrDefault(r => r.AplicaPara(montoDeclarado));
+        RangoValorDeclarado? rango = Rangos.FirstOrDefault(r => r.AplicaPara(montoDeclarado));
         if (rango is null)
             throw new ConfiguracionTarifariaException(
                 $"No existe un rango tarifario activo para el valor declarado {montoDeclarado:N2} COP.");
@@ -94,17 +94,17 @@ public sealed class ReglasTarifarias
         if (rangosActivos[0].MontoMinimoExclusivo != 0m)
             throw new ConfiguracionTarifariaException("El primer rango activo debe iniciar en 0.");
 
-        for (var i = 1; i < rangosActivos.Count; i++)
+        for (int i = 1; i < rangosActivos.Count; i++)
         {
-            var anterior = rangosActivos[i - 1];
-            var actual = rangosActivos[i];
+            RangoValorDeclarado anterior = rangosActivos[i - 1];
+            RangoValorDeclarado actual = rangosActivos[i];
 
             if (actual.MontoMinimoExclusivo != anterior.MontoMaximoInclusivo)
                 throw new ConfiguracionTarifariaException(
                     $"Los rangos de valor declarado tienen un hueco o solape entre {anterior.MontoMaximoInclusivo:N2} y {actual.MontoMinimoExclusivo:N2}.");
         }
 
-        var maximoFinal = rangosActivos[^1].MontoMaximoInclusivo;
+        decimal maximoFinal = rangosActivos[^1].MontoMaximoInclusivo;
         if (maximoFinal != valorDeclaradoMaximoCop)
             throw new ConfiguracionTarifariaException(
                 $"El tope del último rango ({maximoFinal:N2}) debe coincidir con MAX_DECLARED_VALUE_COP ({valorDeclaradoMaximoCop:N2}).");

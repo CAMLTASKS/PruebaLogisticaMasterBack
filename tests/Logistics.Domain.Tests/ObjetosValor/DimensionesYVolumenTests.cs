@@ -1,7 +1,7 @@
 using Logistics.Domain.Exceptions;
 using Logistics.Domain.ValueObjects;
 
-namespace Logistics.Domain.Tests;
+namespace Logistics.Domain.Tests.ObjetosValor;
 
 /// <summary>
 /// Pruebas unitarias sobre precisión decimal de volumen e invariantes de peso, dimensiones y dinero.
@@ -11,7 +11,7 @@ public class DimensionesYVolumenTests
     [Fact]
     public void Dimensiones_DebeCalcularVolumenDecimalExactoSinErrorBinario()
     {
-        var dimensiones = Dimensiones.Crear(0.4m, 0.3m, 0.2m);
+        Dimensiones dimensiones = Dimensiones.Crear(0.4m, 0.3m, 0.2m);
 
         Assert.Equal(0.024m, dimensiones.Volumen.MetrosCubicos);
     }

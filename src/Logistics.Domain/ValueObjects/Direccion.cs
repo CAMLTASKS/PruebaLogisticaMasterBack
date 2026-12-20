@@ -19,16 +19,35 @@ public sealed partial class Direccion : ObjetoValor
     /// </summary>
     public static Direccion Crear(string valor)
     {
+        if (!TryCrear(valor, out Direccion? direccion, out string mensajeError))
+            throw new ReglaDominioException(mensajeError, "direccion-invalida");
+
+        return direccion!;
+    }
+
+    /// <summary>
+    /// Intenta crear y validar una <see cref="Direccion"/> sin lanzar excepción (reutilizable por validadores).
+    /// </summary>
+    public static bool TryCrear(string? valor, out Direccion? direccion, out string mensajeError)
+    {
+        direccion = null;
+
         if (string.IsNullOrWhiteSpace(valor))
-            throw new ReglaDominioException("La dirección es obligatoria.", "direccion-invalida");
+        {
+            mensajeError = "La dirección es obligatoria.";
+            return false;
+        }
 
-        var limpio = valor.Trim();
+        string limpio = valor.Trim();
         if (limpio.Length > 150 || !RegexDireccion().IsMatch(limpio))
-            throw new ReglaDominioException(
-                "La dirección solo permite caracteres alfanuméricos, espacios, '#' y '-'.",
-                "direccion-invalida");
+        {
+            mensajeError = "La dirección solo permite caracteres alfanuméricos, espacios, '#' y '-'.";
+            return false;
+        }
 
-        return new Direccion(limpio);
+        direccion = new Direccion(limpio);
+        mensajeError = string.Empty;
+        return true;
     }
 
     /// <inheritdoc />

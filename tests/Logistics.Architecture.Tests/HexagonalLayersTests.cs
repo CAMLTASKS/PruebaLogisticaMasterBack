@@ -3,6 +3,9 @@ using NetArchTest.Rules;
 
 namespace Logistics.Architecture.Tests;
 
+/// <summary>
+/// Pruebas automatizadas de pureza de Arquitectura Hexagonal mediante NetArchTest y metadatos de ensamblados.
+/// </summary>
 public class HexagonalLayersTests
 {
     private const string DomainNamespace = "Logistics.Domain";
@@ -15,18 +18,21 @@ public class HexagonalLayersTests
     private static readonly Assembly ApplicationAssembly = Assembly.Load(ApplicationNamespace);
     private static readonly Assembly InfrastructureAssembly = Assembly.Load(InfrastructureNamespace);
 
+    /// <summary>
+    /// Verifica que el ensamblado de Dominio no dependa de Application, Infrastructure, Api ni EF Core.
+    /// </summary>
     [Fact]
     public void Domain_MustNotReference_AnyOtherLayer()
     {
-        var forbidden = new[]
-        {
+        string[] forbidden =
+        [
             ApplicationNamespace,
             InfrastructureNamespace,
             ApiNamespace,
             EfCoreNamespace
-        };
+        ];
 
-        var result = Types.InAssembly(DomainAssembly)
+        TestResult result = Types.InAssembly(DomainAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
@@ -35,17 +41,20 @@ public class HexagonalLayersTests
         AssertNoForbiddenAssemblyReferences(DomainAssembly, forbidden);
     }
 
+    /// <summary>
+    /// Verifica que la capa de Aplicación no dependa de Infrastructure, Api ni EF Core.
+    /// </summary>
     [Fact]
     public void Application_MustNotReference_InfrastructureOrApi()
     {
-        var forbidden = new[]
-        {
+        string[] forbidden =
+        [
             InfrastructureNamespace,
             ApiNamespace,
             EfCoreNamespace
-        };
+        ];
 
-        var result = Types.InAssembly(ApplicationAssembly)
+        TestResult result = Types.InAssembly(ApplicationAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
@@ -54,12 +63,15 @@ public class HexagonalLayersTests
         AssertNoForbiddenAssemblyReferences(ApplicationAssembly, forbidden);
     }
 
+    /// <summary>
+    /// Verifica que la capa de Infraestructura no dependa de la capa Api.
+    /// </summary>
     [Fact]
     public void Infrastructure_MustNotReference_Api()
     {
-        var forbidden = new[] { ApiNamespace };
+        string[] forbidden = [ApiNamespace];
 
-        var result = Types.InAssembly(InfrastructureAssembly)
+        TestResult result = Types.InAssembly(InfrastructureAssembly)
             .ShouldNot()
             .HaveDependencyOnAny(forbidden)
             .GetResult();
@@ -70,11 +82,11 @@ public class HexagonalLayersTests
 
     private static void AssertNoForbiddenAssemblyReferences(Assembly assembly, string[] forbiddenPrefixes)
     {
-        var referencedNames = assembly.GetReferencedAssemblies()
+        string[] referencedNames = assembly.GetReferencedAssemblies()
             .Select(r => r.Name ?? string.Empty)
             .ToArray();
 
-        foreach (var prefix in forbiddenPrefixes)
+        foreach (string prefix in forbiddenPrefixes)
         {
             Assert.DoesNotContain(
                 referencedNames,

@@ -31,15 +31,17 @@ public abstract class ObjetoValor : IEquatable<ObjetoValor>
     /// <inheritdoc />
     public override int GetHashCode()
     {
-        var hash = new HashCode();
-        foreach (var componente in ObtenerComponentesIgualdad())
+        HashCode hash = new HashCode();
+        foreach (object? componente in ObtenerComponentesIgualdad())
             hash.Add(componente);
         return hash.ToHashCode();
     }
 
+    /// <summary>Compara igualdad estructural entre dos objetos de valor.</summary>
     public static bool operator ==(ObjetoValor? izquierda, ObjetoValor? derecha)
         => izquierda is null ? derecha is null : izquierda.Equals(derecha);
 
+    /// <summary>Compara desigualdad estructural entre dos objetos de valor.</summary>
     public static bool operator !=(ObjetoValor? izquierda, ObjetoValor? derecha)
         => !(izquierda == derecha);
 }

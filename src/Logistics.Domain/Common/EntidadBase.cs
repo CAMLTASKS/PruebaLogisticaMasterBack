@@ -51,9 +51,11 @@ public abstract class EntidadBase
     /// </summary>
     public override int GetHashCode() => HashCode.Combine(GetType(), Id);
 
+    /// <summary>Compara igualdad entre dos entidades.</summary>
     public static bool operator ==(EntidadBase? izquierda, EntidadBase? derecha)
         => izquierda is null ? derecha is null : izquierda.Equals(derecha);
 
+    /// <summary>Compara desigualdad entre dos entidades.</summary>
     public static bool operator !=(EntidadBase? izquierda, EntidadBase? derecha)
         => !(izquierda == derecha);
 }

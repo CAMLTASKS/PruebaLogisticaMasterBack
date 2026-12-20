@@ -29,13 +29,33 @@ public sealed partial class NumeroDocumento : ObjetoValor
     /// <returns>Instancia válida de <see cref="NumeroDocumento"/>.</returns>
     public static NumeroDocumento Crear(TipoDocumento tipo, string valor)
     {
-        if (string.IsNullOrWhiteSpace(valor))
-            throw new ReglaDominioException("El número de documento es obligatorio.", "numero-documento-invalido");
+        if (!TryCrear(tipo, valor, out NumeroDocumento? documento, out string mensajeError))
+            throw new ReglaDominioException(mensajeError, "numero-documento-invalido");
 
-        var normalizado = valor.Trim();
+        return documento!;
+    }
+
+    /// <summary>
+    /// Intenta crear y validar un <see cref="NumeroDocumento"/> sin lanzar excepción (reutilizable por validadores).
+    /// </summary>
+    public static bool TryCrear(
+        TipoDocumento tipo,
+        string? valor,
+        out NumeroDocumento? documento,
+        out string mensajeError)
+    {
+        documento = null;
+
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            mensajeError = "El número de documento es obligatorio.";
+            return false;
+        }
+
+        string normalizado = valor.Trim();
 
         // Se valida el patrón permitido según el tipo de documento seleccionado
-        var esValido = tipo switch
+        bool esValido = tipo switch
         {
             TipoDocumento.CC => RegexCc().IsMatch(normalizado),
             TipoDocumento.NIT => RegexNit().IsMatch(normalizado),
@@ -45,11 +65,14 @@ public sealed partial class NumeroDocumento : ObjetoValor
         };
 
         if (!esValido)
-            throw new ReglaDominioException(
-                $"El número de documento '{normalizado}' no cumple el formato válido para {tipo}.",
-                "numero-documento-invalido");
+        {
+            mensajeError = $"El número de documento '{normalizado}' no cumple el formato válido para {tipo}.";
+            return false;
+        }
 
-        return new NumeroDocumento(tipo, normalizado.ToUpperInvariant());
+        documento = new NumeroDocumento(tipo, normalizado.ToUpperInvariant());
+        mensajeError = string.Empty;
+        return true;
     }
 
     /// <inheritdoc />

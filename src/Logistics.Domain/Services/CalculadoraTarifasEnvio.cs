@@ -32,7 +32,7 @@ public static class CalculadoraTarifasEnvio
         ArgumentNullException.ThrowIfNull(reglas);
 
         // 1. Validación de límite volumétrico (ej. <= 1.2 m³)
-        var volumen = dimensiones.Volumen;
+        Volumen volumen = dimensiones.Volumen;
         if (volumen.MetrosCubicos > reglas.VolumenMaximoM3)
             throw new LimiteVolumenExcedidoException(volumen.MetrosCubicos, reglas.VolumenMaximoM3);
 
@@ -41,20 +41,20 @@ public static class CalculadoraTarifasEnvio
             throw new LimiteValorDeclaradoExcedidoException(valorDeclarado.Monto, reglas.ValorDeclaradoMaximoCop);
 
         // 3. Flete bruto por peso: tarifa base hasta peso base; cada kilo adicional se cobra completo (Ceiling)
-        var kilosExtra = peso.Kilogramos > reglas.PesoBaseKg
+        decimal kilosExtra = peso.Kilogramos > reglas.PesoBaseKg
             ? Math.Ceiling(peso.Kilogramos - reglas.PesoBaseKg)
             : 0m;
 
-        var valorBruto = Redondear2(reglas.TarifaBaseCop + (kilosExtra * reglas.TarifaKgAdicionalCop));
+        decimal valorBruto = Redondear2(reglas.TarifaBaseCop + (kilosExtra * reglas.TarifaKgAdicionalCop));
 
         // 4. Cargo por valor declarado según escala vigente
-        var rango = reglas.ObtenerRangoPara(valorDeclarado.Monto);
-        var cargoValorDeclarado = Redondear2(valorBruto * rango.TasaRecargo);
+        RangoValorDeclarado rango = reglas.ObtenerRangoPara(valorDeclarado.Monto);
+        decimal cargoValorDeclarado = Redondear2(valorBruto * rango.TasaRecargo);
 
         // 5. Consolidación financiera: subtotal + IVA discriminado = total
-        var subtotal = Redondear2(valorBruto + cargoValorDeclarado);
-        var valorIva = Redondear2(subtotal * reglas.TasaIva);
-        var total = Redondear2(subtotal + valorIva);
+        decimal subtotal = Redondear2(valorBruto + cargoValorDeclarado);
+        decimal valorIva = Redondear2(subtotal * reglas.TasaIva);
+        decimal total = Redondear2(subtotal + valorIva);
 
         return new ResultadoLiquidacion(
             Volumen: volumen,

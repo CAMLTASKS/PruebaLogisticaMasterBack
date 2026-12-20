@@ -113,7 +113,7 @@ public sealed class Envio : EntidadBase
         ArgumentNullException.ThrowIfNull(destinatario);
 
         // Recálculo obligatorio en servidor para garantizar integridad transaccional
-        var liquidacion = CalculadoraTarifasEnvio.Calcular(peso, dimensiones, valorDeclarado, reglas);
+        ResultadoLiquidacion liquidacion = CalculadoraTarifasEnvio.Calcular(peso, dimensiones, valorDeclarado, reglas);
 
         return new Envio(
             Guid.NewGuid(),
