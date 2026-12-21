@@ -1,5 +1,8 @@
 # Plataforma Logística — Backend (.NET 9 + Arquitectura Hexagonal)
 
+Podras ingresar y verla en linea aqui https://crm.jklodevs.com
+
+
 Este proyecto es el motor backend del sistema de admisión, liquidación tarifaria, seguimiento y auditoría logística. Está pensado para correr en infraestructura **On-Premise** (servidores propios o contenedores Docker con MySQL 8), manteniendo el núcleo del negocio completamente aislado de la base de datos, el framework web o cualquier librería externa.
 
 ![Arquitectura On-Premise Backend](docs/arquitectura-onpremise-backend.jpg)
