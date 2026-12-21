@@ -18,6 +18,9 @@ public static class SembradorDatosLogistica
     /// </summary>
     public static async Task SembrarAsync(LogisticsDbContext contexto, CancellationToken ct = default)
     {
+        if (contexto.Database.IsRelational())
+            await contexto.Database.EnsureCreatedAsync(ct);
+
         await AsegurarColumnasSeguimientoAsync(contexto, ct);
         await AsegurarTablasAuditEIdempotenciaAsync(contexto, ct);
 
