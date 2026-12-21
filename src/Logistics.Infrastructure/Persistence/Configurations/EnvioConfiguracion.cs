@@ -79,6 +79,20 @@ public sealed class EnvioConfiguracion : IEntityTypeConfiguration<Envio>
             .HasColumnName("created_at")
             .HasColumnType("datetime(6)")
             .IsRequired();
+
+        builder.Property(e => e.EstadoLogistico)
+            .HasColumnName("tracking_status")
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .IsRequired();
+
+        builder.Property(e => e.ObservacionSeguimiento)
+            .HasColumnName("tracking_note")
+            .HasMaxLength(250);
+
+        builder.Property(e => e.FechaActualizacionUtc)
+            .HasColumnName("updated_at")
+            .HasColumnType("datetime(6)");
     }
 
     private static void ConfigurarParticipante(

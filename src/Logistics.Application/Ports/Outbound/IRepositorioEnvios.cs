@@ -14,6 +14,9 @@ public interface IRepositorioEnvios
     /// <summary>Obtiene el detalle completo de un envío y su factura por número de remesa.</summary>
     Task<EnvioRegistradoDto?> ObtenerDetallePorRemesaAsync(long numeroRemesa, CancellationToken ct = default);
 
+    /// <summary>Obtiene la entidad de envío con seguimiento de cambios para actualización operativa.</summary>
+    Task<Envio?> ObtenerPorRemesaParaActualizarAsync(long numeroRemesa, CancellationToken ct = default);
+
     /// <summary>Consulta paginada de envíos para la cuadrícula de reportes.</summary>
     Task<ResultadoPaginadoDto<ResumenEnvioDto>> ListarAsync(
         int pagina,

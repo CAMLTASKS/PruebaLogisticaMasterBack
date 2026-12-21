@@ -1,4 +1,6 @@
 using Logistics.Domain.Common;
+using Logistics.Domain.Enums;
+using Logistics.Domain.Exceptions;
 using Logistics.Domain.Services;
 using Logistics.Domain.ValueObjects;
 
@@ -60,6 +62,15 @@ public sealed class Envio : EntidadBase
     /// <summary>Fecha y hora UTC de creación de la remesa.</summary>
     public DateTime FechaCreacion { get; private set; }
 
+    /// <summary>Estado operativo actual de la remesa en la cadena logística.</summary>
+    public EstadoLogisticoEnvio EstadoLogistico { get; private set; } = EstadoLogisticoEnvio.Admitido;
+
+    /// <summary>Última observación o novedad de seguimiento registrada.</summary>
+    public string? ObservacionSeguimiento { get; private set; }
+
+    /// <summary>Fecha y hora UTC de la última actualización operativa.</summary>
+    public DateTime? FechaActualizacionUtc { get; private set; }
+
     private Envio()
     {
     }
@@ -93,6 +104,34 @@ public sealed class Envio : EntidadBase
         IvaSnapshot = liquidacion.ValorIva;
         TotalSnapshot = liquidacion.Total;
         FechaCreacion = fechaCreacion;
+        EstadoLogistico = EstadoLogisticoEnvio.Admitido;
+    }
+
+    /// <summary>
+    /// Actualiza el estado logístico y, opcionalmente, la dirección de destino de la remesa.
+    /// </summary>
+    /// <exception cref="ReglaDominioException">Si la remesa ya fue entregada.</exception>
+    public void ActualizarSeguimiento(
+        EstadoLogisticoEnvio nuevoEstado,
+        Direccion? nuevaDireccionDestino,
+        string? observacion,
+        DateTime fechaActualizacionUtc)
+    {
+        if (EstadoLogistico == EstadoLogisticoEnvio.Entregado)
+        {
+            throw new ReglaDominioException(
+                "No es posible modificar el estado o la dirección de una remesa que ya fue entregada.",
+                "envio-ya-entregado");
+        }
+
+        EstadoLogistico = nuevoEstado;
+        if (nuevaDireccionDestino is not null)
+        {
+            Destinatario = Destinatario.ActualizarDireccion(nuevaDireccionDestino);
+        }
+
+        ObservacionSeguimiento = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim();
+        FechaActualizacionUtc = fechaActualizacionUtc;
     }
 
     /// <summary>

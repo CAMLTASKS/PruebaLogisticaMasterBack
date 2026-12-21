@@ -96,10 +96,19 @@ public sealed class RepositorioEnviosEfCore : IRepositorioEnvios
                     factura.ValorIva,
                     factura.ValorTotal,
                     factura.FechaEmision),
-                envio.FechaCreacion)
+                envio.FechaCreacion,
+                envio.EstadoLogistico.ToString(),
+                envio.ObservacionSeguimiento)
         ).FirstOrDefaultAsync(ct);
 
         return resultado;
+    }
+
+    /// <inheritdoc />
+    public async Task<Envio?> ObtenerPorRemesaParaActualizarAsync(long numeroRemesa, CancellationToken ct = default)
+    {
+        NumeroRemesa remesaBuscada = NumeroRemesa.Crear(numeroRemesa);
+        return await _contexto.Envios.FirstOrDefaultAsync(e => e.NumeroRemesa == remesaBuscada, ct);
     }
 
     /// <inheritdoc />
@@ -134,7 +143,8 @@ public sealed class RepositorioEnviosEfCore : IRepositorioEnvios
                 envio.Volumen.MetrosCubicos,
                 envio.ValorDeclarado.Monto,
                 envio.TotalSnapshot,
-                envio.FechaCreacion)
+                envio.FechaCreacion,
+                envio.EstadoLogistico.ToString())
         )
         .Skip((pagina - 1) * tamanoPagina)
         .Take(tamanoPagina)

@@ -23,7 +23,7 @@ if (ejecutarSeeder)
     await SembradorDatosLogistica.SembrarAsync(contexto);
 }
 
-// Orden estricto del pipeline HTTP (RFC 7807 -> Trazabilidad -> CORS -> RateLimit -> Auth -> Controllers)
+// Orden estricto del pipeline HTTP (RFC 7807 -> Trazabilidad -> CORS -> HTTPS -> RateLimit -> Auth -> Controllers)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<MiddlewareTrazabilidadYSeguridad>();
@@ -34,8 +34,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
 app.UseCors(ExtensionesApi.PoliticaCorsFrontend);
+app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

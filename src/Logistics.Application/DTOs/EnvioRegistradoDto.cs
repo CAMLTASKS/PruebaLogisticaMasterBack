@@ -16,4 +16,6 @@ public sealed record EnvioRegistradoDto(
     decimal ValorDeclaradoCop,
     LiquidacionDto Liquidacion,
     FacturaVentaDto Factura,
-    DateTime FechaCreacionUtc);
+    DateTime FechaCreacionUtc,
+    string EstadoLogistico = "Admitido",
+    string? ObservacionSeguimiento = null);

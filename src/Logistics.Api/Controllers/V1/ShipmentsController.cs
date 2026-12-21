@@ -16,6 +16,7 @@ public sealed class ShipmentsController : ControllerBase
     private readonly ICasoUsoCrearEnvio _casoUsoCrearEnvio;
     private readonly ICasoUsoListarEnvios _casoUsoListarEnvios;
     private readonly ICasoUsoObtenerEnvioPorRemesa _casoUsoObtenerPorRemesa;
+    private readonly ICasoUsoActualizarSeguimientoEnvio _casoUsoActualizarSeguimiento;
 
     /// <summary>
     /// Inicializa el controlador con los puertos de entrada independientes de escritura y lectura.
@@ -23,17 +24,20 @@ public sealed class ShipmentsController : ControllerBase
     public ShipmentsController(
         ICasoUsoCrearEnvio casoUsoCrearEnvio,
         ICasoUsoListarEnvios casoUsoListarEnvios,
-        ICasoUsoObtenerEnvioPorRemesa casoUsoObtenerPorRemesa)
+        ICasoUsoObtenerEnvioPorRemesa casoUsoObtenerPorRemesa,
+        ICasoUsoActualizarSeguimientoEnvio casoUsoActualizarSeguimiento)
     {
         _casoUsoCrearEnvio = casoUsoCrearEnvio;
         _casoUsoListarEnvios = casoUsoListarEnvios;
         _casoUsoObtenerPorRemesa = casoUsoObtenerPorRemesa;
+        _casoUsoActualizarSeguimiento = casoUsoActualizarSeguimiento;
     }
 
     /// <summary>
     /// Registra un nuevo envío, recalcula la liquidación en dominio, asigna consecutivo de remesa y emite factura al remitente.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "OperadorLogistico,CoordinadorLogistico,Administrator")]
     [ProducesResponseType<EnvioRegistradoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -50,6 +54,7 @@ public sealed class ShipmentsController : ControllerBase
     /// Consulta el listado paginado de envíos registrados para el módulo de reportes (HU-05).
     /// </summary>
     [HttpGet]
+    [Authorize(Roles = "CoordinadorLogistico,Administrator")]
     [ProducesResponseType<ResultadoPaginadoDto<ResumenEnvioDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -71,6 +76,7 @@ public sealed class ShipmentsController : ControllerBase
     /// Obtiene el detalle completo de un envío y su factura asociada por número de remesa.
     /// </summary>
     [HttpGet("{numeroRemesa:long}")]
+    [Authorize(Roles = "OperadorLogistico,CoordinadorLogistico,Administrator")]
     [ProducesResponseType<EnvioRegistradoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -81,5 +87,24 @@ public sealed class ShipmentsController : ControllerBase
     {
         EnvioRegistradoDto detalle = await _casoUsoObtenerPorRemesa.EjecutarAsync(numeroRemesa, ct);
         return Ok(detalle);
+    }
+
+    /// <summary>
+    /// Actualiza el estado logístico y/o la dirección de destino de una remesa activa.
+    /// </summary>
+    [HttpPatch("{numeroRemesa:long}/tracking")]
+    [Authorize(Roles = "OperadorLogistico,CoordinadorLogistico,Administrator")]
+    [ProducesResponseType<EnvioRegistradoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<EnvioRegistradoDto>> ActualizarSeguimiento(
+        long numeroRemesa,
+        [FromBody] ActualizarSeguimientoSolicitudDto solicitud,
+        CancellationToken ct)
+    {
+        EnvioRegistradoDto actualizado = await _casoUsoActualizarSeguimiento.EjecutarAsync(numeroRemesa, solicitud, ct);
+        return Ok(actualizado);
     }
 }

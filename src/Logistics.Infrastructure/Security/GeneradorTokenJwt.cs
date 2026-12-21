@@ -42,6 +42,7 @@ public sealed class GeneradorTokenJwt : IGeneradorTokenJwt
         [
             new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.UniqueName, usuario.NombreUsuario),
+            new Claim("role", usuario.Rol),
             new Claim(ClaimTypes.Role, usuario.Rol),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         ];

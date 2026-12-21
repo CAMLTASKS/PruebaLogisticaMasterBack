@@ -205,6 +205,7 @@ public class CasoUsoCrearEnvioTests
         public List<Envio> Guardados { get; } = [];
         public Task AgregarAsync(Envio envio, CancellationToken ct = default) { Guardados.Add(envio); return Task.CompletedTask; }
         public Task<EnvioRegistradoDto?> ObtenerDetallePorRemesaAsync(long numeroRemesa, CancellationToken ct = default) => Task.FromResult<EnvioRegistradoDto?>(null);
+        public Task<Envio?> ObtenerPorRemesaParaActualizarAsync(long numeroRemesa, CancellationToken ct = default) => Task.FromResult<Envio?>(null);
         public Task<ResultadoPaginadoDto<ResumenEnvioDto>> ListarAsync(int pagina, int tamanoPagina, long? numeroRemesa, CancellationToken ct = default)
             => Task.FromResult(new ResultadoPaginadoDto<ResumenEnvioDto>([], pagina, tamanoPagina, 0));
     }

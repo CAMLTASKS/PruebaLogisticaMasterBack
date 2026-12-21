@@ -63,6 +63,15 @@ public sealed class ParticipanteEnvio : ObjetoValor
         return new ParticipanteEnvio(documento, nombre, codigoCiudad.Trim(), direccion, telefono);
     }
 
+    /// <summary>
+    /// Retorna una nueva instancia del participante actualizando únicamente su dirección física validada.
+    /// </summary>
+    public ParticipanteEnvio ActualizarDireccion(Direccion nuevaDireccion)
+    {
+        ArgumentNullException.ThrowIfNull(nuevaDireccion);
+        return new ParticipanteEnvio(Documento, Nombre, CodigoCiudad, nuevaDireccion, Telefono);
+    }
+
     /// <inheritdoc />
     protected override IEnumerable<object?> ObtenerComponentesIgualdad()
     {

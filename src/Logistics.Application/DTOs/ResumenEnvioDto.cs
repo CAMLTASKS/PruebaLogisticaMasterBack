@@ -13,4 +13,5 @@ public sealed record ResumenEnvioDto(
     decimal VolumenM3,
     decimal ValorDeclaradoCop,
     decimal TotalPagadoCop,
-    DateTime FechaCreacionUtc);
+    DateTime FechaCreacionUtc,
+    string EstadoLogistico = "Admitido");

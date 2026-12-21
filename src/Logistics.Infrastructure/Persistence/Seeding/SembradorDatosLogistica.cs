@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Logistics.Domain.Entities;
 using Logistics.Infrastructure.Persistence.Context;
 using Logistics.Infrastructure.Persistence.Sequences;
@@ -17,6 +18,8 @@ public static class SembradorDatosLogistica
     /// </summary>
     public static async Task SembrarAsync(LogisticsDbContext contexto, CancellationToken ct = default)
     {
+        await AsegurarColumnasSeguimientoAsync(contexto, ct);
+
         DateTime ahoraUtc = DateTime.UtcNow;
 
         await SembrarParametrosAsync(contexto, ahoraUtc, ct);
@@ -26,6 +29,51 @@ public static class SembradorDatosLogistica
         await SembrarContadorRemesaAsync(contexto, ct);
 
         await contexto.SaveChangesAsync(ct);
+    }
+
+    private static async Task AsegurarColumnasSeguimientoAsync(LogisticsDbContext contexto, CancellationToken ct)
+    {
+        if (!contexto.Database.IsRelational())
+            return;
+
+        DbConnection conexion = contexto.Database.GetDbConnection();
+        bool cerrarAlFinal = conexion.State != System.Data.ConnectionState.Open;
+        if (cerrarAlFinal)
+            await conexion.OpenAsync(ct);
+
+        try
+        {
+            HashSet<string> columnasExistentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            await using (DbCommand cmd = conexion.CreateCommand())
+            {
+                cmd.CommandText = """
+                    SELECT COLUMN_NAME
+                    FROM INFORMATION_SCHEMA.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME = 'shipments'
+                      AND COLUMN_NAME IN ('tracking_status', 'tracking_note', 'updated_at');
+                    """;
+                await using DbDataReader reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    columnasExistentes.Add(reader.GetString(0));
+                }
+            }
+
+            if (!columnasExistentes.Contains("tracking_status"))
+                await contexto.Database.ExecuteSqlRawAsync("ALTER TABLE shipments ADD COLUMN tracking_status VARCHAR(32) NOT NULL DEFAULT 'Admitido';", ct);
+
+            if (!columnasExistentes.Contains("tracking_note"))
+                await contexto.Database.ExecuteSqlRawAsync("ALTER TABLE shipments ADD COLUMN tracking_note VARCHAR(250) NULL;", ct);
+
+            if (!columnasExistentes.Contains("updated_at"))
+                await contexto.Database.ExecuteSqlRawAsync("ALTER TABLE shipments ADD COLUMN updated_at DATETIME(6) NULL;", ct);
+        }
+        finally
+        {
+            if (cerrarAlFinal && conexion.State == System.Data.ConnectionState.Open)
+                await conexion.CloseAsync();
+        }
     }
 
     private static async Task SembrarParametrosAsync(
@@ -134,22 +182,54 @@ public static class SembradorDatosLogistica
 
     private static async Task SembrarUsuarioInicialAsync(LogisticsDbContext contexto, CancellationToken ct)
     {
-        const string usuarioAdmin = "admin.logistica";
-        bool existe = await contexto.Usuarios.AnyAsync(u => u.NombreUsuario == usuarioAdmin, ct);
-        if (existe)
-            return;
+        (string NombreUsuario, string Correo, string Contrasena, string NombreCompleto, string Rol)[] usuariosPorDefecto =
+        [
+            (
+                "admin.logistica",
+                "operaciones@interrapidisimo.com",
+                "Admision2026*",
+                "Coordinador de Admisión Logística",
+                "CoordinadorLogistico"
+            ),
+            (
+                "coordinador.logistica",
+                "coordinador@interrapidisimo.com",
+                "Admision2026*",
+                "Coordinador Logístico Nacional",
+                "CoordinadorLogistico"
+            ),
+            (
+                "operador.logistica",
+                "operador@interrapidisimo.com",
+                "Operador2026*",
+                "Operador Logístico de Ventanilla",
+                "OperadorLogistico"
+            )
+        ];
 
-        string hash = BCrypt.Net.BCrypt.HashPassword("Admision2026*", workFactor: 12);
-        Usuario admin = new Usuario(
-            Guid.NewGuid(),
-            usuarioAdmin,
-            "operaciones@interrapidisimo.com",
-            hash,
-            "Coordinador de Admisión Logística",
-            "Administrator",
-            activo: true);
+        List<string> existentesLista = await contexto.Usuarios
+            .AsNoTracking()
+            .Select(u => u.NombreUsuario)
+            .ToListAsync(ct);
+        HashSet<string> existentes = new HashSet<string>(existentesLista, StringComparer.OrdinalIgnoreCase);
 
-        await contexto.Usuarios.AddAsync(admin, ct);
+        foreach ((string nombreUsuario, string correo, string contrasena, string nombreCompleto, string rol) in usuariosPorDefecto)
+        {
+            if (existentes.Contains(nombreUsuario))
+                continue;
+
+            string hash = BCrypt.Net.BCrypt.HashPassword(contrasena, workFactor: 12);
+            Usuario usuario = new Usuario(
+                Guid.NewGuid(),
+                nombreUsuario,
+                correo,
+                hash,
+                nombreCompleto,
+                rol,
+                activo: true);
+
+            await contexto.Usuarios.AddAsync(usuario, ct);
+        }
     }
 
     private static async Task SembrarContadorRemesaAsync(LogisticsDbContext contexto, CancellationToken ct)
