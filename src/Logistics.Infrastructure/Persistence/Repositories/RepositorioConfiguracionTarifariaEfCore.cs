@@ -44,6 +44,28 @@ public sealed class RepositorioConfiguracionTarifariaEfCore : IRepositorioConfig
             rangos);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParametroTarifario>> ListarParametrosAsync(CancellationToken ct = default)
+        => await _contexto.ParametrosTarifarios
+            .AsNoTracking()
+            .OrderBy(p => p.Clave)
+            .ToListAsync(ct);
+
+    /// <inheritdoc />
+    public Task<ParametroTarifario?> ObtenerParametroPorClaveAsync(string clave, CancellationToken ct = default)
+        => _contexto.ParametrosTarifarios.FirstOrDefaultAsync(p => p.Clave == clave, ct);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<RangoValorDeclarado>> ListarRangosAsync(CancellationToken ct = default)
+        => await _contexto.RangosValorDeclarado
+            .AsNoTracking()
+            .OrderBy(r => r.MontoMinimoExclusivo)
+            .ToListAsync(ct);
+
+    /// <inheritdoc />
+    public Task<RangoValorDeclarado?> ObtenerRangoPorIdAsync(int id, CancellationToken ct = default)
+        => _contexto.RangosValorDeclarado.FirstOrDefaultAsync(r => r.Id == id, ct);
+
     private static decimal ObtenerParametro(IReadOnlyDictionary<string, decimal> parametros, string clave)
     {
         if (!parametros.TryGetValue(clave, out decimal valor))

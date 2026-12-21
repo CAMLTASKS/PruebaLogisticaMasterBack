@@ -36,4 +36,18 @@ public sealed class ParametroTarifario
         Descripcion = descripcion?.Trim() ?? string.Empty;
         FechaActualizacion = fechaActualizacion;
     }
+
+    /// <summary>
+    /// Actualiza el valor decimal y opcionalmente la descripción del parámetro tarifario.
+    /// </summary>
+    public void Actualizar(decimal nuevoValor, string? descripcion, DateTime fechaActualizacionUtc)
+    {
+        if (nuevoValor <= 0m)
+            throw new ConfiguracionTarifariaException($"El valor del parámetro '{Clave}' debe ser mayor a 0.");
+
+        ValorDecimal = nuevoValor;
+        if (!string.IsNullOrWhiteSpace(descripcion))
+            Descripcion = descripcion.Trim();
+        FechaActualizacion = fechaActualizacionUtc;
+    }
 }

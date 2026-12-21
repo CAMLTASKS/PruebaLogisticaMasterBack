@@ -56,4 +56,16 @@ public sealed class RangoValorDeclarado
     /// </summary>
     public bool AplicaPara(decimal montoDeclarado)
         => Activo && montoDeclarado > MontoMinimoExclusivo && montoDeclarado <= MontoMaximoInclusivo;
+
+    /// <summary>
+    /// Actualiza la tasa de recargo y el estado de activación del rango.
+    /// </summary>
+    public void Actualizar(decimal nuevaTasaRecargo, bool activo)
+    {
+        if (nuevaTasaRecargo < 0m || nuevaTasaRecargo > 1m)
+            throw new ConfiguracionTarifariaException("La tasa de recargo debe estar entre 0 y 1 (ej. 0.015 para 1.5%).");
+
+        TasaRecargo = nuevaTasaRecargo;
+        Activo = activo;
+    }
 }

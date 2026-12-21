@@ -93,6 +93,14 @@ public class CasosUsoLecturaTests
                     new RangoValorDeclarado(750_000m, 1_000_000m, 0.030m, true, 4),
                     new RangoValorDeclarado(1_000_000m, 1_500_000m, 0.040m, true, 5)
                 }));
+        public Task<IReadOnlyList<ParametroTarifario>> ListarParametrosAsync(CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<ParametroTarifario>>([]);
+        public Task<ParametroTarifario?> ObtenerParametroPorClaveAsync(string clave, CancellationToken ct = default)
+            => Task.FromResult<ParametroTarifario?>(null);
+        public Task<IReadOnlyList<RangoValorDeclarado>> ListarRangosAsync(CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<RangoValorDeclarado>>([]);
+        public Task<RangoValorDeclarado?> ObtenerRangoPorIdAsync(int id, CancellationToken ct = default)
+            => Task.FromResult<RangoValorDeclarado?>(null);
     }
 
     private sealed class FakeRepositorioEnvios : IRepositorioEnvios

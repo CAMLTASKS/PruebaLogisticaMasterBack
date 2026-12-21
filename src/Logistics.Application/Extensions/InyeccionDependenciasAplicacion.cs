@@ -1,6 +1,8 @@
 using Logistics.Application.DTOs;
 using Logistics.Application.Ports.Inbound;
 using Logistics.Application.UseCases.Comandos.ActualizarSeguimiento;
+using Logistics.Application.UseCases.Comandos.AdminParametrias;
+using Logistics.Application.UseCases.Comandos.AdminUsuarios;
 using Logistics.Application.UseCases.Comandos.AutenticarUsuario;
 using Logistics.Application.UseCases.Comandos.CrearEnvio;
 using Logistics.Application.UseCases.Consultas.ListarCiudades;
@@ -28,11 +30,14 @@ public static class InyeccionDependenciasAplicacion
         servicios.AddTransient<IValidadorEntrada<AutenticarUsuarioSolicitudDto>, ValidadorAutenticarUsuario>();
         servicios.AddTransient<IValidadorEntrada<ConsultaEnviosDto>, ValidadorConsultaEnvios>();
         servicios.AddTransient<IValidadorEntrada<ActualizarSeguimientoSolicitudDto>, ValidadorActualizarSeguimiento>();
+        servicios.AddTransient<IValidadorEntrada<CrearUsuarioSolicitudDto>, ValidadorCrearUsuario>();
 
         // Casos de uso de escritura (Comandos): Scoped por petición HTTP
         servicios.AddScoped<ICasoUsoCrearEnvio, CasoUsoCrearEnvio>();
         servicios.AddScoped<ICasoUsoAutenticarUsuario, CasoUsoAutenticarUsuario>();
         servicios.AddScoped<ICasoUsoActualizarSeguimientoEnvio, CasoUsoActualizarSeguimientoEnvio>();
+        servicios.AddScoped<ICasoUsoAdminParametrias, CasoUsoAdminParametrias>();
+        servicios.AddScoped<ICasoUsoAdminUsuarios, CasoUsoAdminUsuarios>();
 
         // Casos de uso de lectura (Consultas): Scoped por petición HTTP
         servicios.AddScoped<ICasoUsoObtenerConfiguracionTarifaria, CasoUsoObtenerConfiguracionTarifaria>();

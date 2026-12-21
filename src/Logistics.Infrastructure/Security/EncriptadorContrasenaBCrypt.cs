@@ -15,4 +15,8 @@ public sealed class EncriptadorContrasenaBCrypt : IEncriptadorContrasena
 
         return BCrypt.Net.BCrypt.Verify(contrasenaTextoPlano, hashAlmacenado);
     }
+
+    /// <inheritdoc />
+    public string GenerarHash(string contrasenaTextoPlano)
+        => BCrypt.Net.BCrypt.HashPassword(contrasenaTextoPlano, workFactor: 12);
 }

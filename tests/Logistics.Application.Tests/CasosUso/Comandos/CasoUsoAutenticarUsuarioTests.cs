@@ -86,12 +86,21 @@ public class CasoUsoAutenticarUsuarioTests
     {
         public Task<Usuario?> ObtenerPorNombreUsuarioAsync(string nombreUsuario, CancellationToken ct = default)
             => Task.FromResult(usuario is not null && usuario.NombreUsuario == nombreUsuario ? usuario : null);
+        public Task<IReadOnlyList<Usuario>> ListarTodosAsync(CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<Usuario>>(usuario is not null ? [usuario] : []);
+        public Task<Usuario?> ObtenerPorIdAsync(Guid id, CancellationToken ct = default)
+            => Task.FromResult(usuario is not null && usuario.Id == id ? usuario : null);
+        public Task<bool> ExisteUsuarioOCorreoAsync(string nombreUsuario, string correo, CancellationToken ct = default)
+            => Task.FromResult(false);
+        public Task AgregarAsync(Usuario nuevoUsuario, CancellationToken ct = default)
+            => Task.CompletedTask;
     }
 
     private sealed class FakeEncriptador(string esperada, string hashEsperado) : IEncriptadorContrasena
     {
         public bool Verificar(string contrasenaTextoPlano, string hashAlmacenado)
             => contrasenaTextoPlano == esperada && hashAlmacenado == hashEsperado;
+        public string GenerarHash(string contrasenaTextoPlano) => hashEsperado;
     }
 
     private sealed class FakeGeneradorToken : IGeneradorTokenJwt

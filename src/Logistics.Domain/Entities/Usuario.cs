@@ -60,4 +60,20 @@ public sealed class Usuario : EntidadBase
         Rol = rol.Trim();
         Activo = activo;
     }
+
+    /// <summary>
+    /// Actualiza el rol operativo y el estado de habilitación del usuario.
+    /// </summary>
+    public void ActualizarRolYEstado(string nuevoRol, bool activo)
+    {
+        if (string.IsNullOrWhiteSpace(nuevoRol))
+            throw new ReglaDominioException("El rol del usuario es obligatorio.", "usuario-rol-invalido");
+
+        string rolNormalizado = nuevoRol.Trim();
+        if (rolNormalizado is not ("OperadorLogistico" or "CoordinadorLogistico" or "Administrator"))
+            throw new ReglaDominioException("El rol debe ser OperadorLogistico o CoordinadorLogistico.", "usuario-rol-invalido");
+
+        Rol = rolNormalizado;
+        Activo = activo;
+    }
 }
