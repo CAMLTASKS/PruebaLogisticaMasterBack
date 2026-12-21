@@ -1,0 +1,376 @@
+{
+  "info": {
+    "name": "Logistics API — Prueba Técnica Inter Rapidísimo (.NET 9 + JWT)",
+    "description": "Colección completa para probar autenticación JWT, catálogos DANE, tarifas vivas, los 3 escenarios oficiales de liquidación, reimpresión y pruebas negativas RFC 7807 (401/422).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7184",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "remesaNumber",
+      "value": "1000001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Salud y Autenticación",
+      "item": [
+        {
+          "name": "Health Check (Público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Login JWT (Guarda token automático)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login exitoso (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"admin.logistica\",\n  \"contrasena\": \"Admision2026*\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogos y Tarifas (Bearer)",
+      "item": [
+        {
+          "name": "Listar Ciudades DANE (32 capitales)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cities",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cities"]
+            }
+          }
+        },
+        {
+          "name": "Obtener Configuración Tarifaria Viva",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pricing/configuration",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "pricing", "configuration"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Envíos, Remesa y Factura (Bearer)",
+      "item": [
+        {
+          "name": "Crear Envío — Ejemplo Oficial 1 (4 kg / $80.000 -> $54.085,50)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Envío creado (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.liquidacion.totalCop).to.eql(54085.5);",
+                  "    pm.collectionVariables.set('remesaNumber', json.numeroRemesa);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remitente\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"primerNombre\": \"Carlos\",\n    \"segundoNombre\": \"Alejandro\",\n    \"primerApellido\": \"Maldonado\",\n    \"segundoApellido\": \"López\",\n    \"codigoCiudad\": \"11001\",\n    \"direccion\": \"Carrera 7 # 12-34\",\n    \"telefono\": \"3101234567\"\n  },\n  \"destinatario\": {\n    \"tipoDocumento\": \"CE\",\n    \"numeroDocumento\": \"CE987654\",\n    \"primerNombre\": \"María\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Gómez\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"05001\",\n    \"direccion\": \"Calle 10 # 45-67\",\n    \"telefono\": \"3207654321\"\n  },\n  \"largoM\": 0.4,\n  \"anchoM\": 0.3,\n  \"altoM\": 0.2,\n  \"pesoKg\": 4,\n  \"valorDeclaradoCop\": 80000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Crear Envío — Ejemplo Oficial 2 (8 kg / $600.000 -> $62.207,25)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remitente\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"primerNombre\": \"Carlos\",\n    \"segundoNombre\": \"Alejandro\",\n    \"primerApellido\": \"Maldonado\",\n    \"segundoApellido\": \"López\",\n    \"codigoCiudad\": \"11001\",\n    \"direccion\": \"Carrera 7 # 12-34\",\n    \"telefono\": \"3101234567\"\n  },\n  \"destinatario\": {\n    \"tipoDocumento\": \"NIT\",\n    \"numeroDocumento\": \"900123456\",\n    \"primerNombre\": \"Laura\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Rojas\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"76001\",\n    \"direccion\": \"Avenida 6 # 25-10\",\n    \"telefono\": \"3159876543\"\n  },\n  \"largoM\": 0.5,\n  \"anchoM\": 0.5,\n  \"altoM\": 0.4,\n  \"pesoKg\": 8,\n  \"valorDeclaradoCop\": 600000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Crear Envío — Ejemplo Oficial 3 (15 kg / $1.200.000 -> $80.444,00)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remitente\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"primerNombre\": \"Carlos\",\n    \"segundoNombre\": \"Alejandro\",\n    \"primerApellido\": \"Maldonado\",\n    \"segundoApellido\": \"López\",\n    \"codigoCiudad\": \"11001\",\n    \"direccion\": \"Carrera 7 # 12-34\",\n    \"telefono\": \"3101234567\"\n  },\n  \"destinatario\": {\n    \"tipoDocumento\": \"Pasaporte\",\n    \"numeroDocumento\": \"AB1234567\",\n    \"primerNombre\": \"Andrés\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Díaz\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"08001\",\n    \"direccion\": \"Calle 72 # 54-18\",\n    \"telefono\": \"3014567890\"\n  },\n  \"largoM\": 1.0,\n  \"anchoM\": 1.0,\n  \"altoM\": 1.0,\n  \"pesoKg\": 15,\n  \"valorDeclaradoCop\": 1200000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Listar Envíos Paginados (Reporte HU-05)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments?pagina=1&tamanoPagina=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar Detalle por Número de Remesa",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments/{{remesaNumber}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments", "{{remesaNumber}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Pruebas Negativas (401 / 422 RFC 7807)",
+      "item": [
+        {
+          "name": "Sin Token JWT (Debe retornar 401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Volumen Excedido > 1.2 m³ (Debe retornar 422)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remitente\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"primerNombre\": \"Carlos\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Maldonado\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"11001\",\n    \"direccion\": \"Carrera 7 # 12-34\",\n    \"telefono\": \"3101234567\"\n  },\n  \"destinatario\": {\n    \"tipoDocumento\": \"CE\",\n    \"numeroDocumento\": \"CE987654\",\n    \"primerNombre\": \"María\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Gómez\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"05001\",\n    \"direccion\": \"Calle 10 # 45-67\",\n    \"telefono\": \"3207654321\"\n  },\n  \"largoM\": 1.5,\n  \"anchoM\": 1.0,\n  \"altoM\": 0.9,\n  \"pesoKg\": 4,\n  \"valorDeclaradoCop\": 80000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        },
+        {
+          "name": "Valor Declarado > $1.500.000 (Debe retornar 422)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remitente\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"1020304050\",\n    \"primerNombre\": \"Carlos\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Maldonado\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"11001\",\n    \"direccion\": \"Carrera 7 # 12-34\",\n    \"telefono\": \"3101234567\"\n  },\n  \"destinatario\": {\n    \"tipoDocumento\": \"CE\",\n    \"numeroDocumento\": \"CE987654\",\n    \"primerNombre\": \"María\",\n    \"segundoNombre\": null,\n    \"primerApellido\": \"Gómez\",\n    \"segundoApellido\": null,\n    \"codigoCiudad\": \"05001\",\n    \"direccion\": \"Calle 10 # 45-67\",\n    \"telefono\": \"3207654321\"\n  },\n  \"largoM\": 0.4,\n  \"anchoM\": 0.3,\n  \"altoM\": 0.2,\n  \"pesoKg\": 4,\n  \"valorDeclaradoCop\": 1500001\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/shipments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "shipments"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

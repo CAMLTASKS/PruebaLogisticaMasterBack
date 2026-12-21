@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: logistics-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: logistics_db
+      MYSQL_USER: logistics_user
+      MYSQL_PASSWORD: LogisticsDev2026*
+      MYSQL_ROOT_PASSWORD: RootDev2026*
+    ports:
+      - "3307:3306"
+    volumes:
+      - logistics_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pRootDev2026*"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: logistics-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "5211:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__RunSeederOnStartup: "true"
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=logistics_db;User=logistics_user;Password=LogisticsDev2026*;"
+      Jwt__Emisor: "Logistics.Api"
+      Jwt__Audiencia: "Logistics.Frontend"
+      Jwt__ClaveSecreta: "InterRapidisimo_Jwt_Super_Secret_Key_2026_Min_32_Bytes!"
+      Cors__AllowedOrigins__0: "http://localhost:4200"
+      Cors__AllowedOrigins__1: "http://localhost:8080"
+
+volumes:
+  logistics_mysql_data:
