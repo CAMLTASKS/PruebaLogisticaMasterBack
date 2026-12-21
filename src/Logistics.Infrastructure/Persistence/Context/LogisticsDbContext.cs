@@ -31,6 +31,12 @@ public sealed class LogisticsDbContext : DbContext
     /// <summary>Tabla contadora atómica para consecutivos de remesa sin huecos.</summary>
     public DbSet<ContadorRemesa> ContadoresRemesa => Set<ContadorRemesa>();
 
+    /// <summary>Bitácora inmutable de auditoría de cambios críticos.</summary>
+    public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
+
+    /// <summary>Registro persistente de claves Idempotency-Key.</summary>
+    public DbSet<RegistroIdempotencia> RegistrosIdempotencia => Set<RegistroIdempotencia>();
+
     /// <summary>
     /// Inicializa el contexto con las opciones configuradas por inyección de dependencias.
     /// </summary>

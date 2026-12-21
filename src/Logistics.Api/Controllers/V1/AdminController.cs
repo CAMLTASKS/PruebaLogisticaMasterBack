@@ -90,4 +90,12 @@ public sealed class AdminController : ControllerBase
         [FromBody] ActualizarUsuarioEstadoSolicitudDto solicitud,
         CancellationToken ct)
         => Ok(await _casoUsoUsuarios.ActualizarEstadoRolAsync(id, solicitud, ct));
+
+    /// <summary>Consulta los registros recientes de la bitácora inmutable de auditoría.</summary>
+    [HttpGet("audit-logs")]
+    [ProducesResponseType<IReadOnlyList<RegistroAuditoriaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<RegistroAuditoriaDto>>> ListarAuditoria(
+        [FromQuery] int limite = 100,
+        CancellationToken ct = default)
+        => Ok(await _casoUsoParametrias.ListarAuditoriaAsync(limite, ct));
 }

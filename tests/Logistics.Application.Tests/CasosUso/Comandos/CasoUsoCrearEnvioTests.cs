@@ -141,20 +141,77 @@ public class CasoUsoCrearEnvioTests
         Assert.True(ex.Errores.ContainsKey("remitente.telefono"));
     }
 
+    [Fact]
+    public async Task EjecutarAsync_ConMismaIdempotencyKey_DebeRetornarRemesaSinDuplicar()
+    {
+        FakeRepositorioCiudades repoCiudades = new FakeRepositorioCiudades();
+        FakeRepositorioEnvios repoEnvios = new FakeRepositorioEnvios();
+        FakeRepositorioFacturas repoFacturas = new FakeRepositorioFacturas();
+        FakeGeneradorRemesa generador = new FakeGeneradorRemesa();
+        FakeUnidadTrabajo uow = new FakeUnidadTrabajo();
+        FakeRepositorioIdempotencia repoIdempotencia = new FakeRepositorioIdempotencia();
+        CasoUsoCrearEnvio casoUso = CrearCasoUso(
+            repoCiudades,
+            repoEnvios,
+            repoFacturas,
+            generador,
+            uow,
+            repoIdempotencia);
+
+        CrearEnvioSolicitudDto solicitud = CrearSolicitudValida();
+        string clave = "idem-12345";
+
+        EnvioRegistradoDto primero = await casoUso.EjecutarAsync(solicitud, clave);
+        EnvioRegistradoDto segundo = await casoUso.EjecutarAsync(solicitud, clave);
+
+        Assert.Equal(primero.NumeroRemesa, segundo.NumeroRemesa);
+        Assert.Equal(1, generador.Llamadas);
+        Assert.Single(repoEnvios.Guardados);
+    }
+
     private static CasoUsoCrearEnvio CrearCasoUso(
         FakeRepositorioCiudades repoCiudades,
         FakeRepositorioEnvios repoEnvios,
         FakeRepositorioFacturas repoFacturas,
         FakeGeneradorRemesa generador,
-        FakeUnidadTrabajo uow) => new(
+        FakeUnidadTrabajo uow,
+        FakeRepositorioIdempotencia? repoIdempotencia = null) => new(
         new ValidadorCrearEnvio(),
         repoCiudades,
         new FakeRepositorioTarifas(),
         repoEnvios,
         repoFacturas,
+        repoIdempotencia ?? new FakeRepositorioIdempotencia(),
+        new FakeNotificadorTracking(),
         generador,
         uow,
         new FakeRelojSistema());
+
+    private sealed class FakeRepositorioIdempotencia : IRepositorioIdempotencia
+    {
+        private readonly Dictionary<string, RegistroIdempotencia> _registros = new(StringComparer.Ordinal);
+
+        public Task<RegistroIdempotencia?> ObtenerPorClaveAsync(string clave, CancellationToken ct = default)
+        {
+            _registros.TryGetValue(clave, out RegistroIdempotencia? registro);
+            return Task.FromResult(registro);
+        }
+
+        public Task AgregarAsync(RegistroIdempotencia registro, CancellationToken ct = default)
+        {
+            _registros[registro.Clave] = registro;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeNotificadorTracking : INotificadorTracking
+    {
+        public Task NotificarEnvioCreadoAsync(EnvioRegistradoDto envio, CancellationToken ct = default)
+            => Task.CompletedTask;
+
+        public Task NotificarSeguimientoActualizadoAsync(EnvioRegistradoDto envio, CancellationToken ct = default)
+            => Task.CompletedTask;
+    }
 
     private sealed class FakeRepositorioCiudades : IRepositorioCiudades
     {

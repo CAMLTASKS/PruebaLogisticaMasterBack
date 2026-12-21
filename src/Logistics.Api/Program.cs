@@ -1,4 +1,5 @@
 using Logistics.Api.Extensions;
+using Logistics.Api.Hubs;
 using Logistics.Api.Middleware;
 using Logistics.Application.Extensions;
 using Logistics.Infrastructure.Extensions;
@@ -42,6 +43,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllers();
+app.MapHub<TrackingHub>("/hubs/tracking");
 
 app.Run();
 

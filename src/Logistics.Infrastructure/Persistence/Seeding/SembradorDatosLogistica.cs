@@ -19,6 +19,7 @@ public static class SembradorDatosLogistica
     public static async Task SembrarAsync(LogisticsDbContext contexto, CancellationToken ct = default)
     {
         await AsegurarColumnasSeguimientoAsync(contexto, ct);
+        await AsegurarTablasAuditEIdempotenciaAsync(contexto, ct);
 
         DateTime ahoraUtc = DateTime.UtcNow;
 
@@ -74,6 +75,39 @@ public static class SembradorDatosLogistica
             if (cerrarAlFinal && conexion.State == System.Data.ConnectionState.Open)
                 await conexion.CloseAsync();
         }
+    }
+
+    private static async Task AsegurarTablasAuditEIdempotenciaAsync(LogisticsDbContext contexto, CancellationToken ct)
+    {
+        if (!contexto.Database.IsRelational())
+            return;
+
+        await contexto.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id CHAR(36) NOT NULL,
+                user_id VARCHAR(100) NOT NULL,
+                username VARCHAR(100) NOT NULL,
+                entity_name VARCHAR(80) NOT NULL,
+                entity_id VARCHAR(120) NOT NULL,
+                action VARCHAR(80) NOT NULL,
+                old_value VARCHAR(500) NULL,
+                new_value VARCHAR(500) NOT NULL,
+                occurred_at_utc DATETIME(6) NOT NULL,
+                PRIMARY KEY (id),
+                INDEX IX_audit_logs_occurred_at_utc (occurred_at_utc)
+            );
+            """, ct);
+
+        await contexto.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS idempotency_records (
+                idempotency_key VARCHAR(128) NOT NULL,
+                request_hash VARCHAR(128) NOT NULL,
+                remesa_number BIGINT NOT NULL,
+                response_json LONGTEXT NOT NULL,
+                created_at_utc DATETIME(6) NOT NULL,
+                PRIMARY KEY (idempotency_key)
+            );
+            """, ct);
     }
 
     private static async Task SembrarParametrosAsync(

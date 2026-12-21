@@ -8,12 +8,16 @@ using Logistics.Domain.Entities;
 namespace Logistics.Application.UseCases.Comandos.AdminUsuarios;
 
 /// <summary>
-/// Caso de uso para administración de usuarios operadores y coordinadores.
+/// Caso de uso para administración de usuarios operadores y coordinadores,
+/// con registro en bitácora inmutable de auditoría.
 /// </summary>
 public sealed class CasoUsoAdminUsuarios : ICasoUsoAdminUsuarios
 {
     private readonly IRepositorioUsuarios _repositorioUsuarios;
     private readonly IEncriptadorContrasena _encriptador;
+    private readonly IRepositorioAuditoria _repositorioAuditoria;
+    private readonly IUsuarioActual _usuarioActual;
+    private readonly IRelojSistema _reloj;
     private readonly IUnidadTrabajo _unidadTrabajo;
     private readonly IValidadorEntrada<CrearUsuarioSolicitudDto> _validador;
 
@@ -23,11 +27,17 @@ public sealed class CasoUsoAdminUsuarios : ICasoUsoAdminUsuarios
     public CasoUsoAdminUsuarios(
         IRepositorioUsuarios repositorioUsuarios,
         IEncriptadorContrasena encriptador,
+        IRepositorioAuditoria repositorioAuditoria,
+        IUsuarioActual usuarioActual,
+        IRelojSistema reloj,
         IUnidadTrabajo unidadTrabajo,
         IValidadorEntrada<CrearUsuarioSolicitudDto> validador)
     {
         _repositorioUsuarios = repositorioUsuarios;
         _encriptador = encriptador;
+        _repositorioAuditoria = repositorioAuditoria;
+        _usuarioActual = usuarioActual;
+        _reloj = reloj;
         _unidadTrabajo = unidadTrabajo;
         _validador = validador;
     }
@@ -71,6 +81,18 @@ public sealed class CasoUsoAdminUsuarios : ICasoUsoAdminUsuarios
             activo: true);
 
         await _repositorioUsuarios.AgregarAsync(nuevo, ct);
+
+        RegistroAuditoria auditoria = RegistroAuditoria.Crear(
+            _usuarioActual.UsuarioId,
+            _usuarioActual.NombreUsuario,
+            nameof(Usuario),
+            nuevo.Id.ToString(),
+            "CREACION_USUARIO",
+            null,
+            $"Usuario={nuevo.NombreUsuario};Rol={nuevo.Rol};Activo={nuevo.Activo}",
+            _reloj.UtcAhora);
+
+        await _repositorioAuditoria.RegistrarAsync(auditoria, ct);
         await _unidadTrabajo.GuardarCambiosAsync(ct);
 
         return new UsuarioAdminDto(
@@ -92,7 +114,21 @@ public sealed class CasoUsoAdminUsuarios : ICasoUsoAdminUsuarios
         if (usuario is null)
             throw new RecursoNoEncontradoException($"No se encontró el usuario con identificador '{id}'.");
 
+        string valorAnterior = $"Rol={usuario.Rol};Activo={usuario.Activo}";
         usuario.ActualizarRolYEstado(solicitud.Rol, solicitud.Activo);
+        string valorNuevo = $"Rol={usuario.Rol};Activo={usuario.Activo}";
+
+        RegistroAuditoria auditoria = RegistroAuditoria.Crear(
+            _usuarioActual.UsuarioId,
+            _usuarioActual.NombreUsuario,
+            nameof(Usuario),
+            usuario.Id.ToString(),
+            "ACTUALIZACION_USUARIO",
+            valorAnterior,
+            valorNuevo,
+            _reloj.UtcAhora);
+
+        await _repositorioAuditoria.RegistrarAsync(auditoria, ct);
         await _unidadTrabajo.GuardarCambiosAsync(ct);
 
         return new UsuarioAdminDto(

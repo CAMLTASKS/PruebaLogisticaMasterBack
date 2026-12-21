@@ -41,12 +41,14 @@ public sealed class ShipmentsController : ControllerBase
     [ProducesResponseType<EnvioRegistradoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<EnvioRegistradoDto>> Crear(
         [FromBody] CrearEnvioSolicitudDto solicitud,
-        CancellationToken ct)
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey = null,
+        CancellationToken ct = default)
     {
-        EnvioRegistradoDto creado = await _casoUsoCrearEnvio.EjecutarAsync(solicitud, ct);
+        EnvioRegistradoDto creado = await _casoUsoCrearEnvio.EjecutarAsync(solicitud, idempotencyKey, ct);
         return CreatedAtAction(nameof(ObtenerPorRemesa), new { numeroRemesa = creado.NumeroRemesa }, creado);
     }
 

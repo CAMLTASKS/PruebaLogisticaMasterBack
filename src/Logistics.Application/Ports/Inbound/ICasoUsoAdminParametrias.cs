@@ -18,4 +18,7 @@ public interface ICasoUsoAdminParametrias
 
     /// <summary>Actualiza tasa y estado de una escala de valor declarado.</summary>
     Task<RangoAdminDto> ActualizarRangoAsync(int id, ActualizarRangoSolicitudDto solicitud, CancellationToken ct = default);
+
+    /// <summary>Lista los registros recientes de la bitácora inmutable de auditoría.</summary>
+    Task<IReadOnlyList<RegistroAuditoriaDto>> ListarAuditoriaAsync(int limite = 100, CancellationToken ct = default);
 }

@@ -35,6 +35,8 @@ public static class InyeccionDependenciasInfraestructura
         servicios.AddScoped<IRepositorioConfiguracionTarifaria, RepositorioConfiguracionTarifariaEfCore>();
         servicios.AddScoped<IRepositorioCiudades, RepositorioCiudadesEfCore>();
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuariosEfCore>();
+        servicios.AddScoped<IRepositorioAuditoria, RepositorioAuditoriaEfCore>();
+        servicios.AddScoped<IRepositorioIdempotencia, RepositorioIdempotenciaEfCore>();
 
         // Opciones JWT y servicios criptográficos sin estado: Singleton
         servicios.Configure<ConfiguracionJwt>(configuracion.GetSection(ConfiguracionJwt.Seccion));

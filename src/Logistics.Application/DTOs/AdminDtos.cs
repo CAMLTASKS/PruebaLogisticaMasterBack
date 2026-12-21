@@ -60,3 +60,17 @@ public sealed record CrearUsuarioSolicitudDto(
 public sealed record ActualizarUsuarioEstadoSolicitudDto(
     string Rol,
     bool Activo);
+
+/// <summary>
+/// Registro inmutable de auditoría expuesto para consulta del coordinador.
+/// </summary>
+public sealed record RegistroAuditoriaDto(
+    Guid Id,
+    string UsuarioId,
+    string NombreUsuario,
+    string Entidad,
+    string IdentificadorEntidad,
+    string Accion,
+    string? ValorAnterior,
+    string ValorNuevo,
+    DateTime FechaUtc);

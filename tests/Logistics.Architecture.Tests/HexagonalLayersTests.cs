@@ -17,6 +17,7 @@ public class HexagonalLayersTests
     private static readonly Assembly DomainAssembly = Assembly.Load(DomainNamespace);
     private static readonly Assembly ApplicationAssembly = Assembly.Load(ApplicationNamespace);
     private static readonly Assembly InfrastructureAssembly = Assembly.Load(InfrastructureNamespace);
+    private static readonly Assembly ApiAssembly = Assembly.Load(ApiNamespace);
 
     /// <summary>
     /// Verifica que el ensamblado de Dominio no dependa de Application, Infrastructure, Api ni EF Core.
@@ -78,6 +79,50 @@ public class HexagonalLayersTests
 
         Assert.True(result.IsSuccessful, "Infrastructure layer depends on Api.");
         AssertNoForbiddenAssemblyReferences(InfrastructureAssembly, forbidden);
+    }
+
+    /// <summary>
+    /// Verifica que el Dominio permanezca libre de dependencias web, serialización JSON o librerías criptográficas.
+    /// </summary>
+    [Fact]
+    public void Domain_MustRemainPureFromFrameworks()
+    {
+        string[] forbidden =
+        [
+            "Microsoft.AspNetCore",
+            "System.Text.Json",
+            "BCrypt"
+        ];
+
+        TestResult result = Types.InAssembly(DomainAssembly)
+            .ShouldNot()
+            .HaveDependencyOnAny(forbidden)
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "Domain layer depends on external framework packages.");
+        AssertNoForbiddenAssemblyReferences(DomainAssembly, forbidden);
+    }
+
+    /// <summary>
+    /// Verifica que los controladores API solo consuman puertos de Aplicación y nunca acoplen persistencia de Infraestructura.
+    /// </summary>
+    [Fact]
+    public void ApiControllers_MustNotReference_InfrastructurePersistence()
+    {
+        string[] forbidden =
+        [
+            "Logistics.Infrastructure.Persistence",
+            EfCoreNamespace
+        ];
+
+        TestResult result = Types.InAssembly(ApiAssembly)
+            .That()
+            .ResideInNamespace("Logistics.Api.Controllers")
+            .ShouldNot()
+            .HaveDependencyOnAny(forbidden)
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, "API controllers directly reference Infrastructure.Persistence or EF Core.");
     }
 
     private static void AssertNoForbiddenAssemblyReferences(Assembly assembly, string[] forbiddenPrefixes)

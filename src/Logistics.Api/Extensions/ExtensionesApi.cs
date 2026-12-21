@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using Logistics.Api.Middleware;
+using Logistics.Api.Services;
+using Logistics.Application.Ports.Outbound;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Logistics.Api.Extensions;
@@ -23,6 +25,10 @@ public static class ExtensionesApi
         IConfiguration configuracion)
     {
         servicios.AddControllers();
+        servicios.AddHttpContextAccessor();
+        servicios.AddSignalR();
+        servicios.AddScoped<IUsuarioActual, UsuarioActualHttp>();
+        servicios.AddSingleton<INotificadorTracking, NotificadorTrackingSignalR>();
         servicios.AddProblemDetails();
         servicios.AddExceptionHandler<ManejadorGlobalExcepciones>();
 
@@ -35,7 +41,8 @@ public static class ExtensionesApi
             {
                 builder.WithOrigins(origenesPermitidos)
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    .AllowCredentials();
             });
         });
 

@@ -9,6 +9,10 @@ public interface ICasoUsoCrearEnvio
 {
     /// <summary>
     /// Valida, liquida en dominio y persiste transaccionalmente el envío con su consecutivo de remesa y factura.
+    /// Soporta clave opcional de idempotencia (<c>Idempotency-Key</c>) para evitar remesas duplicadas ante reintentos.
     /// </summary>
-    Task<EnvioRegistradoDto> EjecutarAsync(CrearEnvioSolicitudDto solicitud, CancellationToken ct = default);
+    Task<EnvioRegistradoDto> EjecutarAsync(
+        CrearEnvioSolicitudDto solicitud,
+        string? claveIdempotencia = null,
+        CancellationToken ct = default);
 }

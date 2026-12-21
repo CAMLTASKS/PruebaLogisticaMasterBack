@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Logistics.Application.DTOs;
 using Logistics.Application.Exceptions;
 using Logistics.Application.Ports.Inbound;
@@ -20,6 +23,8 @@ public sealed class CasoUsoCrearEnvio : ICasoUsoCrearEnvio
     private readonly IRepositorioConfiguracionTarifaria _repositorioTarifas;
     private readonly IRepositorioEnvios _repositorioEnvios;
     private readonly IRepositorioFacturas _repositorioFacturas;
+    private readonly IRepositorioIdempotencia _repositorioIdempotencia;
+    private readonly INotificadorTracking _notificadorTracking;
     private readonly IGeneradorConsecutivoRemesa _generadorRemesa;
     private readonly IUnidadTrabajo _unidadTrabajo;
     private readonly IRelojSistema _reloj;
@@ -33,6 +38,8 @@ public sealed class CasoUsoCrearEnvio : ICasoUsoCrearEnvio
         IRepositorioConfiguracionTarifaria repositorioTarifas,
         IRepositorioEnvios repositorioEnvios,
         IRepositorioFacturas repositorioFacturas,
+        IRepositorioIdempotencia repositorioIdempotencia,
+        INotificadorTracking notificadorTracking,
         IGeneradorConsecutivoRemesa generadorRemesa,
         IUnidadTrabajo unidadTrabajo,
         IRelojSistema reloj)
@@ -42,16 +49,42 @@ public sealed class CasoUsoCrearEnvio : ICasoUsoCrearEnvio
         _repositorioTarifas = repositorioTarifas;
         _repositorioEnvios = repositorioEnvios;
         _repositorioFacturas = repositorioFacturas;
+        _repositorioIdempotencia = repositorioIdempotencia;
+        _notificadorTracking = notificadorTracking;
         _generadorRemesa = generadorRemesa;
         _unidadTrabajo = unidadTrabajo;
         _reloj = reloj;
     }
 
     /// <inheritdoc />
-    public async Task<EnvioRegistradoDto> EjecutarAsync(CrearEnvioSolicitudDto solicitud, CancellationToken ct = default)
+    public async Task<EnvioRegistradoDto> EjecutarAsync(
+        CrearEnvioSolicitudDto solicitud,
+        string? claveIdempotencia = null,
+        CancellationToken ct = default)
     {
         // 1. Validación estricta de formato y obligatoriedad en servidor
         _validador.ValidarOArrojar(solicitud);
+
+        // 1.1 Verificación de Idempotency-Key para evitar duplicación ante doble clic o reintentos
+        string? claveLimpia = string.IsNullOrWhiteSpace(claveIdempotencia) ? null : claveIdempotencia.Trim();
+        string? hashSolicitud = null;
+        if (claveLimpia is not null)
+        {
+            hashSolicitud = CalcularHashSolicitud(solicitud);
+            RegistroIdempotencia? existente = await _repositorioIdempotencia.ObtenerPorClaveAsync(claveLimpia, ct);
+            if (existente is not null)
+            {
+                if (!existente.HashSolicitud.Equals(hashSolicitud, StringComparison.Ordinal))
+                {
+                    throw new ConflictoIdempotenciaException(
+                        "La clave Idempotency-Key ya fue utilizada con un envío distinto.");
+                }
+
+                EnvioRegistradoDto? respuestaPrevia = JsonSerializer.Deserialize<EnvioRegistradoDto>(existente.RespuestaJson);
+                if (respuestaPrevia is not null)
+                    return respuestaPrevia;
+            }
+        }
 
         // 2. Verificación referencial de ciudades DANE en una sola consulta por lote (evita doble round-trip a BD)
         string codigoOrigen = solicitud.Remitente.CodigoCiudad.Trim();
@@ -107,16 +140,38 @@ public sealed class CasoUsoCrearEnvio : ICasoUsoCrearEnvio
 
             await _repositorioEnvios.AgregarAsync(envio, ct);
             await _repositorioFacturas.AgregarAsync(factura, ct);
+
+            EnvioRegistradoDto resultado = MapearResultado(envio, factura, ciudadOrigen!.Nombre, ciudadDestino!.Nombre);
+
+            if (claveLimpia is not null && hashSolicitud is not null)
+            {
+                RegistroIdempotencia registroIdempotencia = RegistroIdempotencia.Crear(
+                    claveLimpia,
+                    hashSolicitud,
+                    numeroRemesa.Valor,
+                    JsonSerializer.Serialize(resultado),
+                    ahoraUtc);
+                await _repositorioIdempotencia.AgregarAsync(registroIdempotencia, ct);
+            }
+
             await _unidadTrabajo.GuardarCambiosAsync(ct);
             await _unidadTrabajo.ConfirmarTransaccionAsync(ct);
 
-            return MapearResultado(envio, factura, ciudadOrigen!.Nombre, ciudadDestino!.Nombre);
+            await _notificadorTracking.NotificarEnvioCreadoAsync(resultado, ct);
+            return resultado;
         }
         catch
         {
             await _unidadTrabajo.RevertirTransaccionAsync(ct);
             throw;
         }
+    }
+
+    private static string CalcularHashSolicitud(CrearEnvioSolicitudDto solicitud)
+    {
+        string json = JsonSerializer.Serialize(solicitud);
+        byte[] bytes = SHA256.HashData(Encoding.UTF8.GetBytes(json));
+        return Convert.ToHexString(bytes);
     }
 
     private static ParticipanteEnvio ConstruirParticipante(CrearParticipanteDto dto)

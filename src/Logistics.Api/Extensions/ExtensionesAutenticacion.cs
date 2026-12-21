@@ -45,6 +45,16 @@ public static class ExtensionesAutenticacion
 
                 opciones.Events = new JwtBearerEvents
                 {
+                    OnMessageReceived = contexto =>
+                    {
+                        string? accessToken = contexto.Request.Query["access_token"];
+                        PathString ruta = contexto.HttpContext.Request.Path;
+                        if (!string.IsNullOrWhiteSpace(accessToken) && ruta.StartsWithSegments("/hubs/tracking"))
+                        {
+                            contexto.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    },
                     OnChallenge = async contexto =>
                     {
                         contexto.HandleResponse();

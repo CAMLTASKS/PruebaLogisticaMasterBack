@@ -83,6 +83,14 @@ public sealed class ManejadorGlobalExcepciones : IExceptionHandler
                 Detail = credEx.Message,
                 Instance = httpContext.Request.Path
             },
+            ConflictoIdempotenciaException conflictoEx => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+                Title = "Conflicto de Idempotencia",
+                Status = StatusCodes.Status409Conflict,
+                Detail = conflictoEx.Message,
+                Instance = httpContext.Request.Path
+            },
             RecursoNoEncontradoException notFoundEx => new ProblemDetails
             {
                 Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
